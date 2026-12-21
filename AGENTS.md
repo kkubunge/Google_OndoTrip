@@ -9,9 +9,12 @@
 
 ## 2. 핵심 Do Not Touch 제약
 - **보안 정리 스텝 유지**: `daily_post.yml`의 `if: always()` `rm -f token.json` 및 `git add posted_history.json` 제한 유지.
-- **공공누리 제3유형(변경금지)**: 한국관광공사 사진 원본 URL 무크롭 삽입 및 출처 표기 유지.
+- **일일 자동 실행 Draft 기본값 유지**: `daily_post.yml`과 외부 `Slack_AutoBot` (`cloud/worker/src/index.js`, `cloud/cloud_repos.yaml`) 모두 `publish: false` 기본값 유지.
+- **Blogger 본문 인라인 스타일 & 비노출 정책**: 본문 HTML 내 `<style>` 태그 금지(100% 인라인 스타일), 해시태그 칩 및 `관광사진갤러리` 별도 표기 재도입 금지.
+- **공공누리 제3유형(변경금지)**: 한국관광공사 사진 원본 URL 무크롭 삽입 및 푸터 통합 출처·촬영자 표기 유지.
 - **`KorService2/searchKeyword2` v4.4 제약**: `contentTypeId` 쿼리 파라미터 전달 금지(클라이언트 필터링 유지).
-- **제외 정책 & 지도 타일**: 행사(`15`)/숙박(`32`) 제외 유지, CARTO 유료/워터마크 타일 사용 금지.
+- **제외 정책 & 지도 좌표·타일**: 행사(`15`)/숙박(`32`) 제외 유지, `_parse_valid_korea_coords()` 무효 좌표(`(0,0)` 등) 차단 유지, CARTO 유료/워터마크 타일 사용 금지(`Esri World_Topo_Map` + `tile.openstreetmap.de` 폴백 유지).
+- **원격 커밋 선동기화**: 로컬 수동 발행·원격 커밋 전 `posted_history.json` 원격 최신본을 먼저 동기화할 것.
 
 ## 3. 작업 후 문서 현행화 및 Git 규칙
 - 기능 변경·버그 수정 완료 후 `docs/handoff/` 문서도 함께 업데이트할 것.

@@ -1,6 +1,6 @@
 # OndoTrip (그날의 온도) — 공공데이터 기반 구글 블로그 자동 포스팅
 
-한국관광공사 국문 관광정보 서비스(`KorService2`, 매뉴얼 Ver 4.4) 및 관광사진 정보 서비스(`PhotoGalleryService1`, 매뉴얼 Ver 4.2) Open API에서 국내 여행지·음식점·여행코스 정보와 고화질 사진을 수집(일회성 행사/축제 및 숙박 제외)하고, Gemini AI(20대 여성 에디터 어투 · Warm Editorial Minimal 레이아웃) 및 무료 지도(OpenStreetMap + 네이버/카카오/구글 지도 링크)를 결합해 Google Blogger(`https://ondotrip.blogspot.com/`)에 자동으로 글을 작성하는 Python 도구입니다.
+한국관광공사 국문 관광정보 서비스(`KorService2`, 매뉴얼 Ver 4.4) 및 관광사진 정보 서비스(`PhotoGalleryService1`, 매뉴얼 Ver 4.2) Open API에서 국내 여행지·음식점·여행코스 정보와 고화질 사진을 수집(일회성 행사/축제 및 숙박 제외)하고, Gemini AI(20대 여성 에디터 어투 · Warm Editorial Minimal 레이아웃) 및 무료 지도(OpenStreetMap + Leaflet 여정 통합 경로 지도·Esri/OSM.DE 무인증 타일 + 네이버/카카오/구글 지도 링크)를 결합해 Google Blogger(`https://ondotrip.blogspot.com/`)에 자동으로 글을 작성하는 Python 도구입니다.
 
 ## 프로젝트 구조
 
@@ -11,6 +11,8 @@
 - `history_store.py`: `posted_history.json` 기반 중복 포스팅 방지
 - `main.py`: CLI 실행 진입점
 - `run_post.bat`: Windows 실행 배치 파일
+- `AGENTS.md`: 에이전트 개발·보안·검증 규칙
+- `docs/handoff/`: LLM 인수인계 문서 4종 (`01_ARCHITECTURE.md` · `02_INTERFACE_SPEC.md` · `03_DECISIONS_AND_GOTCHAS.md` · `04_HANDOFF_STATUS.md`)
 
 ## 최초 1회 설정 및 인증
 
@@ -87,19 +89,21 @@
 
 ## 클라우드 무인 자동 실행 (Cloudflare Workers Cron + GitHub Actions)
 
-로컬 PC 전원을 켜두지 않아도 [`Slack_AutoBot`](https://github.com/kkubunge/Slack_AutoBot)의 Cloudflare Workers Cron(`0 1 * * *`, **매일 오전 10:00 KST**)이 GitHub Actions([`.github/workflows/daily_post.yml`](.github/workflows/daily_post.yml))를 자동 실행하여 **즉시 공개 발행(`publish: true`)** 하고, 새로 발행된 글의 카테고리·제목·공개 링크를 Slack DM으로 자동 보고합니다.
+로컬 PC 전원을 켜두지 않아도 [`Slack_AutoBot`](https://github.com/kkubunge/Slack_AutoBot)의 Cloudflare Workers Cron(`0 1 * * *`, **매일 오전 10:00 KST**)이 GitHub Actions([`.github/workflows/daily_post.yml`](.github/workflows/daily_post.yml))를 자동 실행하여 **임시저장(Draft, `publish: false`)** 상태로 안전하게 업로드하고, 새로 저장된 글의 카테고리·제목·링크를 Slack DM으로 자동 보고합니다. *(매일 19:30 KST 워치독 `30 10 * * *`이 누락·지연·실패를 감시하며, 즉시 공개 발행이 필요할 때만 수동 실행 시 `publish: true`를 지정하세요.)*
 
 ### 필수 GitHub Repository Secrets (`Settings → Secrets and variables → Actions`)
 
 | Secret 이름 | 설명 |
 | :--- | :--- |
 | `TOUR_API_KEY` | 공공데이터포털 `KorService2` 인증키 |
+| `PHOTO_API_KEY` | 공공데이터포털 `PhotoGalleryService1` 인증키 (선택, 미지정 시 `TOUR_API_KEY` 재사용) |
 | `BLOGGER_BLOG_ID` | Google Blogger 블로그 ID |
 | `BLOGGER_URL` | 블로그 URL (예: `https://ondotrip.blogspot.com/`) |
 | `GEMINI_API_KEY` | Gemini API 키 |
+| `GEMINI_MODEL` | Gemini 우선 사용 모델명 (선택, 워크플로우 기본값 `gemini-3.1-flash-lite`) |
 | `GOOGLE_TOKEN_JSON` | 로컬 인증 완료된 `token.json` 파일 내용 전체 (`refresh_token` 포함) |
 | `SLACK_BOT_TOKEN` | 완료/실패 보고용 Slack Bot Token (`xoxb-...`) |
-| `SLACK_REPORT_CHANNEL_ID` | GitHub Actions 수동 실행 시 기본 보고 채널/DM ID (선택, 예: `D0CL64CQGJY`) |
+| `SLACK_REPORT_CHANNEL_ID` | GitHub Actions 수동 실행 시 기본 보고 채널/DM ID (선택, 예: `D0XXXXXXXXX`) |
 
 > [!IMPORTANT]
 > Google Cloud Console의 **OAuth 동의 화면**이 "테스트" 상태이면 Refresh Token이 7일마다 만료됩니다. 장기간 무인 실행을 위해서는 동의 화면 게시 상태를 **프로덕션**으로 전환해 두는 것을 권장합니다.
